@@ -5,7 +5,7 @@ BAUDRATE = 9600
 SERIAL_TIMEOUT = 1
 
 # QCM acquisition
-GATE_TIME = 0.5       # seconds between samples
+GATE_TIME = 1.0       # firmware gate: 500 x 2 ms = 1 s per sample (time axis uses the PC clock)
 BUFFER_SIZE = 10      # circular buffer length for moving average
 
 # TEC temperature limits

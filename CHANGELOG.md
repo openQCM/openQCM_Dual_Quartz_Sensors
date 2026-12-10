@@ -6,6 +6,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [2.1.0] — 2026-12-10
+
+Renamed to **openQCM TWIN**. GUI redesign and firmware 2.1.
+
+### Added
+- **Tare ΔF** (Ctrl+T) with reset; tare marker on the plot; CSV columns `Delta_Frequency_Tared_Hz` and `Tare_Hz`
+- **Crystal order warning** — non-modal popup when the reference (QCM2) runs below the sensor (QCM1); only on steady signals, re-arms automatically
+- **Dual-axis channel plot** — QCM1 (left) and QCM2 (right) in separate bands; the higher frequency is always on top
+- **Temperature tab** with sub-tabs **Board** (MCP9808, min/max) and **Peltier (TEC)** (temperature, setpoint, current, status, error register, regulation on/off, setpoint apply + read-back)
+- **Automatic TWIN detection** by Teensy USB VID and serial number; macOS system ports hidden; ports rescanned while disconnected
+- openQCM brand theme, bundled Manrope and IBM Plex Mono fonts, header logo, connection and recording indicators
+- Firmware: RGB status LED (pins 22/21/20), openQCM blue at start-up, `#RGB r,g,b`
+- Firmware: `#TEC ON|OFF|?`; tagged TEC lines `T`, `I`, `E`, `S`, `R`
+
+### Changed
+- Channel naming follows the case labels: **QCM1 = sensor**, **QCM2 = reference**; ΔF = QCM1 − QCM2 computed in the GUI
+- ΔF is the main (largest) plot
+- Time axis uses the PC clock (was a sample counter with a wrong 0.5 s gate — the firmware gate is 1 s)
+- Firmware: Peltier regulation **disabled at power-up** (MTD415T stays powered so temperature is still readable)
+- Firmware: built at **150 MHz** (board runs much cooler)
+- CSV: frequency columns renamed `QCM1_Sensor_Hz`, `QCM2_Reference_Hz`
+- PyInstaller output renamed `openQCM_TWIN`; fonts and logo bundled
+
+### Fixed
+- Firmware: TEC polls and PC commands could read each other's replies; now a single request queue
+- Firmware: MTD415T ignored back-to-back commands (lost current / setpoint readings); 30 ms gap between requests, 200 ms reply timeout
+- Garbled TEC temperature lines are discarded in the GUI
+
+---
+
 ## [2.0.0] — 2026-03-17
 
 Complete rewrite from monolithic V1 to modular architecture.

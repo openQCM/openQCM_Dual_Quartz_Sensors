@@ -20,6 +20,8 @@ a = Analysis(
     binaries=[],
     datas=[
         (os.path.join("openqcm", "gui", "assets", "openqcm.ico"), os.path.join("openqcm", "gui", "assets")),
+        (os.path.join("openqcm", "gui", "assets", "logo-openqcm-white.png"), os.path.join("openqcm", "gui", "assets")),
+        (os.path.join("openqcm", "gui", "assets", "fonts"), os.path.join("openqcm", "gui", "assets", "fonts")),
     ],
     hiddenimports=[
         "pyqtgraph",
@@ -85,7 +87,7 @@ exe = EXE(
     a.zipfiles,
     a.datas,
     [],
-    name="openQCM_Dual",
+    name="openQCM_TWIN",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
