@@ -1,5 +1,15 @@
 /*
-  openQCM_Dual_fw versione 2.0
+  openQCM_Dual_fw versione 2.1 (openQCM TWIN)
+
+  Changes from v2.0:
+  - RGB status LED (pins 22/21/20), openQCM blue at startup; "#RGB r,g,b"
+  - TEC regulation DISABLED at startup (MTD415T ENABLE high); "#TEC ON|OFF|?"
+    The MTD415T stays powered, so its temperature is always readable.
+  - TEC serial requests go through a single queue: periodic polls and PC
+    commands can no longer read each other's replies. Tagged output lines:
+      T<mK> temperature, I<mA> TEC current, E<bits> error register,
+      S<0|1> STATUS pin, R<cmd>=<reply> reply to a forwarded command
+
 
   Optimized firmware for dual-channel Quartz Crystal Microbalance (QCM) system.
 
@@ -22,8 +32,8 @@
   https://github.com/PaulStoffregen/FreqCountMany
   https://forum.pjrc.com/threads/71193-Teensy-4-Measuring-multiple-frequencies
 
-  version: 2.0
-  date: 2026-03-16
+  version: 2.1
+  date: 2026-12-10
   author: Marco Mauro (openQCM Team)
 */
 
@@ -47,9 +57,17 @@
 #define CTRL_SWITCH_PIN   11
 #define ENABLE_PIN        8
 
+// RGB status LED (D2, Würth 150120M173000, common anode on +5V, 220R each)
+// Active LOW: a pin driven LOW turns its color on.
+// Only pin 22 (red) has hardware PWM on Teensy 4.0; 20 and 21 are on/off.
+#define RGB_RED_PIN     22      // header P2-5
+#define RGB_GREEN_PIN   21      // header P2-6
+#define RGB_BLUE_PIN    20      // header P2-7
+
 // Timing (non-blocking loop)
 #define TEMP_READ_INTERVAL_MS   1000   // how often to request temperature
-#define TEC_SERIAL_TIMEOUT_MS   50     // max wait for TEC response
+#define TEC_SERIAL_TIMEOUT_MS   200    // max wait for TEC response (MTD415T replies can take >50 ms)
+#define TEC_COMMAND_GAP_MS      30     // pause between TEC commands (MTD415T drops back-to-back ones)
 
 // Serial buffers (no dynamic String allocation)
 #define CMD_BUF_SIZE  64
@@ -126,6 +144,7 @@ enum TecState {
 };
 
 static TecState   tec_state = TEC_IDLE;
+static uint32_t   tec_idle_since = 0;   // when the last request finished
 static uint32_t   tec_request_time = 0;
 static char       tec_buf[TEC_BUF_SIZE];
 static uint8_t    tec_buf_pos = 0;
@@ -155,6 +174,77 @@ static void tec_flush() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// TEC request queue: one request on the wire at a time, every response tagged.
+//   tag 'T' -> "T<mK>"        actual temperature   ("Te?")
+//   tag 'I' -> "I<mA>"        TEC current          ("A?", <0 heating, >0 cooling)
+//   tag 'E' -> "E<bits>"      error register       ("E?")
+//   tag 'R' -> "R<cmd>=<resp>" reply to a command forwarded from the PC
+// Polls and PC commands share this queue, so a reply can never be
+// attributed to the wrong request.
+// ---------------------------------------------------------------------------
+
+#define TEC_QUEUE_LEN  8
+
+typedef struct {
+  char tag;
+  char cmd[CMD_BUF_SIZE];
+} tec_req_t;
+
+static tec_req_t tec_queue[TEC_QUEUE_LEN];
+static uint8_t   tec_q_head = 0, tec_q_count = 0;
+static tec_req_t tec_current;
+
+static bool tec_enqueue(char tag, const char *cmd) {
+  if (tec_q_count >= TEC_QUEUE_LEN) return false;
+  tec_req_t *r = &tec_queue[(tec_q_head + tec_q_count) % TEC_QUEUE_LEN];
+  r->tag = tag;
+  strncpy(r->cmd, cmd, CMD_BUF_SIZE - 1);
+  r->cmd[CMD_BUF_SIZE - 1] = '\0';
+  tec_q_count++;
+  return true;
+}
+
+// Advance the TEC state machine. Call every loop iteration.
+static void tec_service(uint32_t now) {
+  switch (tec_state) {
+    case TEC_IDLE:
+      if (tec_q_count == 0) return;
+      // The MTD415T ignores a command that arrives right after its previous
+      // reply: leave a short gap between requests.
+      if (now - tec_idle_since < TEC_COMMAND_GAP_MS) return;
+      tec_current = tec_queue[tec_q_head];
+      tec_q_head = (tec_q_head + 1) % TEC_QUEUE_LEN;
+      tec_q_count--;
+      tec_flush();                      // drop any stale bytes
+      tec_buf_pos = 0;
+      Serial1.println(tec_current.cmd);
+      tec_request_time = now;
+      tec_state = TEC_WAIT_RESPONSE;
+      return;
+
+    case TEC_WAIT_RESPONSE:
+      if (tec_read_line()) {
+        if (tec_current.tag == 'R') {
+          Serial.printf("R%s=%s\n", tec_current.cmd, tec_buf);
+        } else {
+          Serial.printf("%c%s\n", tec_current.tag, tec_buf);
+        }
+        tec_state = TEC_IDLE;
+        tec_idle_since = now;
+      } else if (now - tec_request_time > TEC_SERIAL_TIMEOUT_MS) {
+        // No answer: polls stay silent (GUI shows "not detected"),
+        // PC commands get an empty reply so the caller is not left waiting.
+        if (tec_current.tag == 'R') {
+          Serial.printf("R%s=\n", tec_current.cmd);
+        }
+        tec_state = TEC_IDLE;
+        tec_idle_since = now;
+      }
+      return;
+  }
+}
+
 // ============================================================================
 // Non-blocking PC command handling
 // ============================================================================
@@ -181,6 +271,62 @@ static bool pc_read_line() {
 }
 
 // ============================================================================
+// RGB status LED
+// ============================================================================
+
+// r: 0-255 (PWM). g, b: on if >= 128 (no PWM on pins 20/21).
+static void rgb_set(uint8_t r, uint8_t g, uint8_t b) {
+  analogWrite(RGB_RED_PIN, 255 - r);                     // active LOW
+  digitalWrite(RGB_GREEN_PIN, (g >= 128) ? LOW : HIGH);
+  digitalWrite(RGB_BLUE_PIN,  (b >= 128) ? LOW : HIGH);
+}
+
+static void rgb_begin() {
+  pinMode(RGB_RED_PIN, OUTPUT);
+  pinMode(RGB_GREEN_PIN, OUTPUT);
+  pinMode(RGB_BLUE_PIN, OUTPUT);
+  rgb_set(0, 0, 255);   // openQCM blue
+}
+
+// ============================================================================
+// TEC regulation enable (MTD415T ENABLE pin: LOW = enabled, HIGH = disabled)
+// ============================================================================
+
+static bool tec_enabled = false;
+
+static void tec_set_enabled(bool on) {
+  tec_enabled = on;
+  digitalWrite(ENABLE_PIN, on ? LOW : HIGH);
+}
+
+// Local commands (not forwarded to the TEC). Returns true if handled.
+//   #RGB r,g,b       set status LED
+//   #TEC ON|OFF|?    enable/disable TEC regulation, or query state
+static bool handle_local_command(const char *cmd) {
+  if (strncmp(cmd, "#TEC", 4) == 0) {
+    const char *arg = cmd + 4;
+    while (*arg == ' ') arg++;
+    if (strcasecmp(arg, "ON") == 0)       tec_set_enabled(true);
+    else if (strcasecmp(arg, "OFF") == 0) tec_set_enabled(false);
+    else if (strcmp(arg, "?") != 0) {
+      Serial.println("#TEC ERR usage: #TEC ON|OFF|?");
+      return true;
+    }
+    Serial.printf("#TEC %s\n", tec_enabled ? "ON" : "OFF");
+    return true;
+  }
+  if (strncmp(cmd, "#RGB", 4) != 0) return false;
+  int r, g, b;
+  if (sscanf(cmd + 4, " %d,%d,%d", &r, &g, &b) == 3) {
+    rgb_set(constrain(r, 0, 255), constrain(g, 0, 255), constrain(b, 0, 255));
+    Serial.printf("#RGB %d,%d,%d OK\n", r, g, b);
+  } else {
+    Serial.println("#RGB ERR usage: #RGB r,g,b");
+  }
+  return true;
+}
+
+// ============================================================================
 // Setup
 // ============================================================================
 
@@ -188,13 +334,17 @@ void setup() {
   Serial.begin(115200);
   Serial1.begin(115200);
 
-  pinMode(STATUS_TEC, INPUT);
+  rgb_begin();
+
+  pinMode(STATUS_TEC, INPUT_PULLDOWN);   // reads 0 when no TEC module is fitted
   pinMode(CTRL_SWITCH_PIN, OUTPUT);
   pinMode(ENABLE_PIN, OUTPUT);
 
-  // MTD415T temperature control active by default
+  // MTD415T powered (Q1 on) so the temperature (T) can always be read,
+  // but TEC regulation DISABLED at startup (ENABLE is low-active).
+  // Use "#TEC ON" / "#TEC OFF" to switch regulation.
   digitalWrite(CTRL_SWITCH_PIN, LOW);
-  digitalWrite(ENABLE_PIN, LOW);
+  tec_set_enabled(false);
 
   pinMode(OUTPUT_PIN, OUTPUT);
   pinMode(PWM_COOL_FAN, OUTPUT);
@@ -260,69 +410,33 @@ void loop() {
     Serial.printf("F%u,%u,%d\n", freq0, freq1, diff);
   }
 
-  // ----- 2. Temperature reading: periodic, non-blocking -----
+  // ----- 2. Periodic temperature / TEC polling -----
   uint32_t now = millis();
 
-  switch (tec_state) {
-    case TEC_IDLE: {
-      static uint32_t last_temp_request = 0;
-      if (now - last_temp_request >= TEMP_READ_INTERVAL_MS) {
-        last_temp_request = now;
+  static uint32_t last_poll = 0;
+  static uint8_t  poll_count = 0;
+  if (now - last_poll >= TEMP_READ_INTERVAL_MS) {
+    last_poll = now;
 
-        // Request TEC temperature (no extra \n — println adds \r\n)
-        Serial1.println("Te?");
-        tec_state = TEC_WAIT_RESPONSE;
-        tec_request_time = now;
-        tec_buf_pos = 0;
+    // Onboard MCP9808 (~5 ms I2C, acceptable) and MTD415T STATUS pin
+    float c = tempsensor.readTempC();
+    Serial.printf("C%.3f\n", c);
+    Serial.printf("S%d\n", digitalRead(STATUS_TEC) ? 1 : 0);
 
-        // Read onboard MCP9808 (~5ms I2C, acceptable)
-        float c = tempsensor.readTempC();
-        Serial.printf("C%.3f\n", c);
-      }
-      break;
-    }
-
-    case TEC_WAIT_RESPONSE: {
-      if (tec_read_line()) {
-        // Got TEC response
-        Serial.printf("T%s\n", tec_buf);
-        tec_state = TEC_IDLE;
-        tec_flush();  // discard any trailing data
-      } else if (now - tec_request_time > TEC_SERIAL_TIMEOUT_MS) {
-        // Timeout — TEC did not respond
-        tec_state = TEC_IDLE;
-        tec_flush();
-      }
-      break;
+    tec_enqueue('T', "Te?");
+    tec_enqueue('I', "A?");
+    if (poll_count++ % 5 == 0) {
+      tec_enqueue('E', "E?");
     }
   }
 
-  // ----- 3. PC commands: non-blocking -----
-  if (pc_read_line()) {
-    // Forward command to MTD415T
-    Serial1.println(cmd_buf);
-
-    // Wait briefly for response (short blocking, acceptable for commands)
-    uint32_t cmd_start = millis();
-    while (!Serial1.available() && (millis() - cmd_start < TEC_SERIAL_TIMEOUT_MS)) {
-      // Check frequency while waiting
-      if (count_update) {
-        noInterrupts();
-        uint32_t f0 = count_output[0];
-        uint32_t f1 = count_output[1];
-        count_update = false;
-        interrupts();
-        int32_t d = (int32_t)f1 - (int32_t)f0;
-        if (d != 0) tone(OUTPUT_PIN, (d > 0) ? d : -d);
-        else noTone(OUTPUT_PIN);
-        Serial.printf("F%u,%u,%d\n", f0, f1, d);
-      }
+  // ----- 3. PC commands: local ones handled here, others queued to the TEC -----
+  if (pc_read_line() && !handle_local_command(cmd_buf)) {
+    if (!tec_enqueue('R', cmd_buf)) {
+      Serial.printf("R%s=BUSY\n", cmd_buf);
     }
-
-    // Read and forward response
-    if (tec_read_line()) {
-      Serial.println(tec_buf);
-    }
-    tec_flush();
   }
+
+  // ----- 4. TEC serial state machine (non-blocking) -----
+  tec_service(now);
 }
