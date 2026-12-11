@@ -7,7 +7,7 @@ from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtGui import QFont, QPixmap
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QTabWidget, QLabel,
-    QMessageBox, QSplitter, QFileDialog,
+    QMessageBox, QSplitter, QFileDialog, QScrollArea, QFrame,
 )
 
 from .. import __version__
@@ -79,9 +79,17 @@ class MainWindow(QMainWindow):
         self.sidebar.clear_requested.connect(self._clear)
         self.sidebar.save_requested.connect(self._start_logging)
         self.sidebar.stop_save_requested.connect(self._stop_logging)
-        self.sidebar.setMinimumWidth(270)
-        self.sidebar.setMaximumWidth(380)
-        splitter.addWidget(self.sidebar)
+        # In a scroll area: when the window is too short, the sidebar scrolls
+        # instead of squeezing the readout cards.
+        side_scroll = QScrollArea()
+        side_scroll.setObjectName("sidebar_scroll")
+        side_scroll.setWidget(self.sidebar)
+        side_scroll.setWidgetResizable(True)
+        side_scroll.setFrameShape(QFrame.NoFrame)
+        side_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        side_scroll.setMinimumWidth(270)
+        side_scroll.setMaximumWidth(380)
+        splitter.addWidget(side_scroll)
 
         content = QWidget()
         cl = QVBoxLayout(content)
@@ -276,7 +284,7 @@ class MainWindow(QMainWindow):
         diff = freq1 - freq2
 
         _r1, _r2, _rd, a1, a2, ad = self._qcm.add_sample(freq1, freq2, diff)
-        self._last_f_time = self._qcm.time[-1]
+        self._last_f_time = float(self._qcm.time[-1])
         tare = self._tare or 0.0
         self.qcm_tab.update_plots(self._qcm.time, self._qcm.raw, self._qcm.avg, tare)
         self.sidebar.update_measurements(a1, a2, ad - tare)
@@ -286,7 +294,7 @@ class MainWindow(QMainWindow):
 
         if self._csv_logger.is_open:
             self._csv_logger.enqueue(
-                self._qcm.timestamps[-1], self._qcm.time[-1], a1, a2, ad,
+                self._qcm.last_timestamp, float(self._qcm.time[-1]), a1, a2, ad,
                 self._tare,
             )
 
@@ -386,10 +394,10 @@ class MainWindow(QMainWindow):
 
     def _apply_tare(self):
         """Use the current averaged ΔF as zero."""
-        if not self._qcm.avg["diff"]:
+        if len(self._qcm) == 0:
             return
-        self._tare = self._qcm.avg["diff"][-1]
-        self.qcm_tab.set_tare_marker(self._qcm.time[-1])
+        self._tare = float(self._qcm.avg["diff"][-1])
+        self.qcm_tab.set_tare_marker(float(self._qcm.time[-1]))
         self.sidebar.set_tare(self._tare)
         self._redraw_qcm()
         self._set_status(f"Tare set: ΔF {format_freq(self._tare, 2)} Hz is now zero")
@@ -402,7 +410,7 @@ class MainWindow(QMainWindow):
         self._set_status("Tare removed: absolute ΔF")
 
     def _redraw_qcm(self):
-        if not self._qcm.time:
+        if len(self._qcm) == 0:
             return
         tare = self._tare or 0.0
         self.qcm_tab.update_plots(self._qcm.time, self._qcm.raw, self._qcm.avg, tare)
@@ -462,7 +470,7 @@ class MainWindow(QMainWindow):
             self.sidebar.update_recording(name, el, self._csv_logger.row_count)
 
         # Acquisition stats
-        n = len(self._qcm.time)
+        n = len(self._qcm)
         if n:
             rate = self._qcm.sample_rate
             self.stats_label.setText(

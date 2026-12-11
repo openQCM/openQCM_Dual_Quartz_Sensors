@@ -60,11 +60,15 @@ COLOR_RAW = "#6f8790"   # raw sample dots
 COLOR_ONBOARD = "#f2a65a"
 COLOR_TEC = "#38b6e8"
 
-PEN_F1 = pg.mkPen(color=COLOR_F1, width=2)
-PEN_F2 = pg.mkPen(color=COLOR_F2, width=2)
-PEN_DF = pg.mkPen(color=COLOR_DF, width=2)
-PEN_ONBOARD = pg.mkPen(color=COLOR_ONBOARD, width=2)
-PEN_TEC = pg.mkPen(color=COLOR_TEC, width=2)
+# Curves are drawn 1 px wide (cosmetic pen). Qt strokes wider lines through a
+# much slower path: with 3600 points a 2 px antialiased curve took ~1.5 s per
+# redraw on a Retina screen, against ~15 ms at 1 px, and every pan, zoom and
+# new sample redraws all curves.
+PEN_F1 = pg.mkPen(color=COLOR_F1, width=1)
+PEN_F2 = pg.mkPen(color=COLOR_F2, width=1)
+PEN_DF = pg.mkPen(color=COLOR_DF, width=1)
+PEN_ONBOARD = pg.mkPen(color=COLOR_ONBOARD, width=1)
+PEN_TEC = pg.mkPen(color=COLOR_TEC, width=1)
 SYMBOL_RAW = {"symbol": "o", "symbolSize": 3, "symbolBrush": COLOR_RAW, "symbolPen": None}
 
 
@@ -113,7 +117,36 @@ QWidget#header {{
 }}
 QWidget#sidebar {{
     background-color: {SURFACE};
+}}
+/* The sidebar scrolls when the window is too short for it */
+QScrollArea#sidebar_scroll {{
+    background-color: {SURFACE};
+    border: none;
     border-right: 1px solid {BORDER};
+}}
+QScrollArea#sidebar_scroll > QWidget#qt_scrollarea_viewport {{
+    background-color: {SURFACE};
+}}
+QScrollArea#sidebar_scroll QScrollBar:vertical {{
+    background: transparent;
+    width: 8px;
+    margin: 2px 1px 2px 0;
+}}
+QScrollArea#sidebar_scroll QScrollBar::handle:vertical {{
+    background: {BORDER};
+    border-radius: 3px;
+    min-height: 30px;
+}}
+QScrollArea#sidebar_scroll QScrollBar::handle:vertical:hover {{
+    background: {TEXT_MUTED};
+}}
+QScrollArea#sidebar_scroll QScrollBar::add-line:vertical,
+QScrollArea#sidebar_scroll QScrollBar::sub-line:vertical {{
+    height: 0;
+}}
+QScrollArea#sidebar_scroll QScrollBar::add-page:vertical,
+QScrollArea#sidebar_scroll QScrollBar::sub-page:vertical {{
+    background: none;
 }}
 QWidget#status_bar {{
     background-color: {SURFACE};
@@ -520,9 +553,12 @@ def _install_context_menu(pw):
                 for vb in extra:
                     vb.enableAutoRange()
         elif action == act_reset:
-            pw.getViewBox().autoRange()
-            for vb in extra:
-                vb.autoRange()
+            if hasattr(pw, "reset_callback"):
+                pw.reset_callback()
+            else:
+                pw.getViewBox().autoRange()
+                for vb in extra:
+                    vb.autoRange()
         elif action == act_pan:
             pw.getViewBox().setMouseMode(pg.ViewBox.PanMode)
         elif action == act_select:

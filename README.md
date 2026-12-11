@@ -19,6 +19,7 @@ Real-time frequency acquisition, visualization and data logging for the [openQCM
 - **Crystal order check** — warns when the reference runs below the sensor (ΔF would cross zero during deposition)
 - **Automatic device detection** — the TWIN is recognised by its Teensy USB ID and serial number
 - **Temperature** — board temperature (MCP9808) and Peltier/TEC tab: thermistor temperature, setpoint, current, status, errors, regulation on/off
+- **Plot interaction** — on the QCM1/QCM2 plot, pan, wheel and zoom-to-box move both curves together; wheel or drag on the left/right axis moves QCM1/QCM2 alone; right-click for Auto-scale, Reset zoom, Pan or Zoom-to-box mode
 - **CSV data logging** — dedicated writer thread with queue for zero-impact, zero-loss real-time recording
 - **openQCM look** — brand palette, Manrope and IBM Plex Mono fonts (bundled, OFL)
 - **Cross-platform** — runs on macOS, Windows and Linux
