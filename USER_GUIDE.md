@@ -1,326 +1,260 @@
-# openQCM Dual V2.0 — User Guide
+# openQCM TWIN 2.1 — User Guide
 
-## Table of Contents
+Host software for the openQCM TWIN, a dual QCM Quartz Crystal Microbalance with sensor and reference crystals. The measurement principle, hardware specifications and serial protocol are described in the [README](README.md); this guide covers the use of the application.
 
-1. [Overview](#overview)
-2. [System Requirements](#system-requirements)
-3. [Installation](#installation)
-4. [Getting Started](#getting-started)
-5. [Interface Overview](#interface-overview)
-6. [Connecting to the Device](#connecting-to-the-device)
-7. [QCM Frequency Monitoring](#qcm-frequency-monitoring)
-8. [Temperature Control & Monitoring](#temperature-control--monitoring)
-9. [Data Export (CSV)](#data-export-csv)
-10. [Plot Controls](#plot-controls)
-11. [Serial Protocol Reference](#serial-protocol-reference)
-12. [Troubleshooting](#troubleshooting)
+## Contents
 
----
-
-## Overview
-
-openQCM Dual V2.0 is a desktop application for real-time monitoring of dual quartz crystal microbalance (QCM) sensors. It communicates with the openQCM Dual hardware (Teensy 4.0 microcontroller) via USB serial, providing:
-
-- Real-time frequency monitoring for two quartz sensors (F1, F2) and their difference (ΔF)
-- Moving average filtering with configurable buffer
-- TEC (Thermoelectric Cooler) temperature control and monitoring
-- Onboard temperature sensor readout
-- CSV data export with real-time logging
-- Dark-themed, resizable interface
+1. [Overview](#1-overview)
+2. [Requirements](#2-requirements)
+3. [Installation](#3-installation)
+4. [Quick start](#4-quick-start)
+5. [Window layout](#5-window-layout)
+6. [Connecting to the device](#6-connecting-to-the-device)
+7. [QCM monitoring](#7-qcm-monitoring)
+8. [Plot interaction](#8-plot-interaction)
+9. [Temperature](#9-temperature)
+10. [Recording data (CSV)](#10-recording-data-csv)
+11. [Status messages and dialogs](#11-status-messages-and-dialogs)
+12. [Troubleshooting](#12-troubleshooting)
 
 ---
 
-## System Requirements
+## 1. Overview
 
-- **Operating System:** Windows 10/11 (64-bit)
-- **Hardware:** openQCM Dual board with Teensy 4.0, connected via USB
-- **Display:** Minimum 1280×720 resolution recommended
+The application acquires the two crystal frequencies from the TWIN once per second and displays:
+- the differential signal $\Delta F = f_1 - f_2$ (QCM1 sensor − QCM2 reference), with tare;
+- the two channel frequencies on separate axes;
+- the board temperature (MCP9808) and the Peltier stage (MTD415T): temperature, setpoint, current, status and errors, with regulation on/off.
 
----
+Data can be recorded to CSV while the acquisition runs.
 
-## Installation
-
-### Windows Standalone Executable
-
-1. Download `openqcm_double.exe` from the [GitHub Releases](https://github.com/openQCM/openQCM_Dual_Quartz_Sensors/releases) page
-2. Place the file in any folder on your computer
-3. Double-click to run — no installation required
-4. The first launch takes approximately 10 seconds (one-time extraction)
-
-### Running from Source (Python)
-
-1. Install Python 3.8+ and pip
-2. Install dependencies:
-   ```
-   pip install PyQt5 pyqtgraph pyserial numpy
-   ```
-3. Navigate to the project folder and run:
-   ```
-   python -m openqcm
-   ```
+**Channel naming.** The names follow the labels on the instrument case: **QCM1 = sensor**, **QCM2 = reference**. The reference crystal must have the higher frequency (README §1.2).
 
 ---
 
-## Getting Started
+## 2. Requirements
 
-1. Connect the openQCM Dual hardware to your computer via USB
-2. Launch the application
-3. Select the serial port from the dropdown menu in the sidebar
-4. Click **Connect**
-5. Frequency data will begin streaming to the charts automatically
+| Item | Requirement |
+|---|---|
+| Operating system | Windows 10/11 64-bit (stand-alone executable); Windows, macOS or Linux from source |
+| Hardware | openQCM TWIN with Teensy 4.0 and firmware 2.1, connected via USB |
+| Python (source only) | ≥ 3.8, with PyQt5 ≥ 5.15, pyqtgraph ≥ 0.13, pyserial ≥ 3.5, numpy ≥ 1.21 |
+| Display | ≥ 1280 × 720; minimum window size 1040 × 700 |
 
----
-
-## Interface Overview
-
-The application window is divided into four main areas:
-
-### Top Bar
-Displays the openQCM logo and application title: **openQCM Dual V2.0 — Dual Quartz Sensors**.
-
-### Sidebar (Left Panel)
-Contains all controls and live measurement readouts, organized in four sections:
-
-| Section | Description |
-|---------|-------------|
-| **Serial Connection** | Port selector, Refresh and Connect buttons |
-| **Plot Controls** | Autoscale, Clear, and Raw Data toggle buttons |
-| **Measurement** | Live frequency readouts (F1, F2, ΔF) |
-| **Data** | Save Data button for CSV export |
-
-The sidebar width can be adjusted by dragging the splitter handle between the sidebar and the chart area.
-
-### Chart Area (Center)
-Contains two tabs:
-- **QCM Monitoring** — Three stacked frequency charts
-- **Temperature** — Temperature chart with TEC control
-
-### Status Bar (Bottom)
-Displays the current connection status and last received data values.
+No driver is needed: the Teensy appears as a standard USB serial (CDC) device on Windows 10/11, macOS and Linux.
 
 ---
 
-## Connecting to the Device
+## 3. Installation
 
-1. **Select Port:** Use the dropdown to choose the USB serial port corresponding to your openQCM hardware. On Windows this appears as `COMx`.
+### 3.1 Windows executable
 
-2. **Refresh:** Click the **Refresh** button to rescan available ports if the device was connected after the application started.
+1. Download `openQCM_TWIN.exe` from the release page of the repository.
+2. Copy it to any folder and double-click it; no installation is needed.
+3. The first start takes a few seconds, because the one-file executable unpacks itself to a temporary folder.
+4. The executable is not code-signed, so Windows SmartScreen may show a warning on first start: choose *More info → Run anyway*.
 
-3. **Connect:** Click **Connect** to establish the serial link.
-   - The button label changes to **Disconnect** and turns green
-   - The status bar shows: `STATUS: Connected to COMx`
-   - Data streaming begins automatically
+### 3.2 From source
 
-4. **Disconnect:** Click **Disconnect** to close the serial connection.
-   - The application stops receiving data but retains all plotted data
-
-**Connection Parameters:**
-- Baud rate: 9600 bps
-- Data bits: 8, Stop bits: 1, No parity
-- Timeout: 1 second
-
----
-
-## QCM Frequency Monitoring
-
-The **QCM Monitoring** tab displays three synchronized charts stacked vertically:
-
-### Chart 1: Frequency #1 (Hz)
-Shows the resonance frequency of the first quartz sensor.
-
-### Chart 2: Frequency #2 (Hz)
-Shows the resonance frequency of the second quartz sensor.
-
-### Chart 3: ΔF (Hz)
-Shows the difference between the two frequencies: ΔF = F2 − F1.
-
-### Data Traces
-
-Each chart displays two data traces:
-
-| Trace | Appearance | Description |
-|-------|------------|-------------|
-| **Raw** | Yellow dots (hidden by default) | Individual frequency samples as received |
-| **Average** | Blue line | Moving average over the last 10 samples |
-
-The moving average uses a circular buffer of 10 samples. This smooths out noise while maintaining real-time responsiveness.
-
-### Live Measurements
-
-The sidebar **Measurement** section displays the latest averaged values:
-- **Frequency #1:** e.g., `10013600.5 Hz`
-- **Frequency #2:** e.g., `10020504.2 Hz`
-- **Delta Frequency:** e.g., `6903.7 Hz`
-
-These values update with each new sample (every 0.5 seconds at the default gate time).
-
----
-
-## Temperature Control & Monitoring
-
-Switch to the **Temperature** tab to access temperature features.
-
-### Temperature Chart
-
-The chart displays two traces:
-
-| Trace | Color | Description |
-|-------|-------|-------------|
-| **TEC** | Red | Temperature measured by the TEC sensor |
-| **Onboard** | Green | Temperature from the onboard sensor |
-
-Both traces share the same time axis (seconds).
-
-### Live Temperature Indicators
-
-Below the chart:
-- **TEC Temp:** Current TEC sensor reading (e.g., `25.123 °C`)
-- **Onboard:** Current onboard sensor reading (e.g., `23.456 °C`)
-
-### Setting the Temperature
-
-1. Enter the desired temperature in the **Set Temperature (°C)** field
-   - Range: 5.000 °C to 45.000 °C
-   - Precision: 3 decimal places
-   - Default: 25.000 °C
-2. Click **Set** to send the command to the device
-3. The TEC controller on the hardware will regulate to the target temperature
-
----
-
-## Data Export (CSV)
-
-The application can log all frequency data to a CSV file in real-time.
-
-### Start Logging
-
-1. Click **Save Data** in the sidebar
-2. A file dialog opens with a default filename: `openQCM_YYYYMMDD_HHMMSS.csv`
-3. Choose the save location and confirm
-4. The button changes to **Stop Data** (red border)
-5. Status bar shows: `STATUS: Logging to <filename>`
-
-### Stop Logging
-
-1. Click **Stop Data**
-2. The CSV file is finalized and closed
-3. Status bar briefly shows the number of saved samples
-
-### CSV File Format
-
-The exported CSV file contains the following columns:
-
-```
-Date,Time,Relative_Time_s,Frequency_1_Hz,Frequency_2_Hz,Delta_Frequency_Hz
+```bash
+git clone https://github.com/openQCM/openQCM_Dual_Quartz_Sensors.git
+cd openQCM_Dual_Quartz_Sensors
+git checkout openqcm-twin-2.1
+pip install -r requirements.txt
+python run.py            # or: python -m openqcm
 ```
 
-| Column | Format | Example |
-|--------|--------|---------|
-| Date | YYYY-MM-DD | 2026-03-24 |
-| Time | HH:MM:SS.mmm | 14:30:45.123 |
-| Relative_Time_s | seconds (3 decimals) | 125.500 |
-| Frequency_1_Hz | Hz (1 decimal) | 10013600.5 |
-| Frequency_2_Hz | Hz (1 decimal) | 10020504.2 |
-| Delta_Frequency_Hz | Hz (1 decimal) | 6903.7 |
+---
 
-Data is written in real-time — each sample is flushed to disk immediately. If the application is closed unexpectedly, all data up to that point is preserved.
+## 4. Quick start
+
+1. Connect the TWIN to the computer via USB, and the 5 V Peltier supply if temperature control is needed.
+2. Start the application. The TWIN appears in the **DEVICE** list as `TWIN · SN <number>`.
+3. Click **Connect**. Samples arrive every second; ΔF, QCM1 and QCM2 are plotted, and the live readings update.
+4. Wait for a stable baseline, then click **Tare ΔF** (Ctrl+T) to set the current ΔF as zero.
+5. Click **● Record to CSV** to save the data; click **■ Stop recording** to close the file.
 
 ---
 
-## Plot Controls
+## 5. Window layout
 
-### Autoscale
-Click **Autoscale** to automatically fit all chart axes to the current data range. This applies to all three QCM charts and the temperature chart simultaneously.
+<p align="center">
+  <img src="docs/images/openqcm_twin_gui.png" alt="openQCM TWIN 2.1 GUI at start-up" width="900">
+  <br><em>openQCM TWIN 2.1 at start-up, before connection.</em>
+</p>
 
-### Clear
-Click **Clear** to erase all plotted data and reset the charts to their initial empty state. This also resets the time counter and clears the measurement readouts.
+| Area | Content |
+|---|---|
+| **Header** | openQCM logo and product name. Right side: a **REC** indicator with elapsed recording time (only while recording) and the connection indicator (`Disconnected` / `Connected · <port>`) |
+| **Sidebar** (left) | **DEVICE**: port list, rescan (↻), Connect/Disconnect. **LIVE READINGS**: ΔF, Tare ΔF / Reset, QCM1, QCM2. **RECORDING**: record button and file information. **VIEW**: Autoscale, Raw, Clear |
+| **Tabs** (right) | **QCM Monitoring**: ΔF plot and QCM1/QCM2 plot. **Temperature**: *Board* and *Peltier (TEC)* sub-tabs |
+| **Status bar** (bottom) | Last status message (left); number of samples, sample rate and elapsed time (right); software version |
 
-### Raw Data
-Click **Raw Data** to toggle the visibility of raw (unfiltered) data points on the QCM charts. When active:
-- The button has a yellow border
-- Yellow dots appear on all three frequency charts
-- The averaged blue line remains visible
-
-This is useful for assessing measurement noise and verifying the effectiveness of the moving average filter.
-
-### Chart Interaction (Right-Click Menu)
-
-Right-click on any chart to access:
-
-| Option | Description |
-|--------|-------------|
-| **Auto-scale** | Fit both axes to the data |
-| **Reset Zoom** | Return to full view |
-| **Pan Mode** | Click and drag to pan across the data |
-| **Select Mode** | Click and drag to zoom into a selected region |
-
-### Mouse Controls
-
-- **Scroll wheel:** Zoom in/out
-- **Click + drag:** Depends on mode (Pan or Select)
-- **Right-click:** Open context menu
+The sidebar width can be changed by dragging its right edge. When the window is too short for the sidebar, the sidebar scrolls vertically.
 
 ---
 
-## Serial Protocol Reference
+## 6. Connecting to the device
 
-The application communicates with the openQCM Dual hardware using a simple ASCII protocol over USB serial at 9600 baud.
+### 6.1 Port list
+- The TWIN is recognised by the Teensy USB vendor ID and listed first as `TWIN · SN <number>`. The serial number belongs to the Teensy module.
+- Other serial ports are listed by name, for example `COM5` on Windows. macOS system ports (Bluetooth, debug console) are hidden.
+- While disconnected, the list is rescanned every 2 s, so a TWIN plugged in later appears by itself. **↻** rescans at once.
+- A hint below the button reports *No device found* or *No TWIN detected. Choose a port manually*.
 
-### Incoming Messages (Device → Application)
-
-| Prefix | Format | Description |
-|--------|--------|-------------|
-| `F` | `F<freq1>,<freq2>,<diff>` | QCM frequency data (three floats) |
-| `T` | `T<millidegrees>` | TEC temperature in millidegrees (integer / 1000 = °C) |
-| `C` | `C<degrees>` | Onboard temperature in °C (float) |
-
-**Examples:**
-```
-F10013600,10020504,6904
-T25123
-C23.5
-```
-
-### Outgoing Commands (Application → Device)
-
-| Command | Format | Description |
-|---------|--------|-------------|
-| Set Temperature | `T<millidegrees>\n` | Set TEC target temperature |
-
-**Example:** To set 25.000 °C, the application sends `T25000\n`.
+### 6.2 Connect and disconnect
+- **Connect** opens the port. The connection indicator turns to `Connected`, the status bar shows *Waiting for data…*, then *Acquiring* when the first sample arrives.
+- On connection the application queries the Peltier regulation state (`#TEC ?`) and the setpoint (`T?`).
+- **Disconnect** closes the port and **stops a running recording**. The plotted data are kept.
+- If the USB link is lost, the application disconnects and shows *Device disconnected*. Check the cable and click **Connect** again.
 
 ---
 
-## Troubleshooting
+## 7. QCM monitoring
 
-### Device not detected
-- Ensure the USB cable is connected and the device is powered on
-- Click **Refresh** to rescan for ports
-- On Windows, check Device Manager for the correct COM port
-- Install the Teensy USB driver if needed
+### 7.1 ΔF plot (top)
+Shows $\Delta F = f_1 - f_2 - F_\text{tare}$, 10-sample moving average, in Hz. After a tare, a dashed vertical line labelled *tare* marks the instant it was taken.
 
-### No data after connecting
-- Verify the correct port is selected
-- Disconnect and reconnect
-- Check that the firmware is running on the Teensy 4.0
-- The default baud rate is 9600 — ensure the firmware matches
+### 7.2 QCM1/QCM2 plot (bottom)
+- QCM1 (sensor, amber, left axis) and QCM2 (reference, blue, right axis) are plotted on separate Y axes, each in its own horizontal band.
+- The channel with the higher frequency is drawn in the upper band, so an inverted crystal pair is visible at a glance.
+- Each band is scaled to its own data, so small variations of each channel remain visible despite the MHz offset between them.
 
-### Charts not updating
-- Check the status bar for error messages
-- Click **Clear** and reconnect
-- Ensure only one application is using the serial port
+### 7.3 Live readings
+- The sidebar shows the latest 10-sample moving averages of ΔF (tared, if a tare is set), QCM1 and QCM2.
+- The title of the ΔF card changes to *ΔF tared* while a tare is active.
 
-### Slow application startup
-- The standalone executable (`.exe`) takes ~10 seconds on first launch due to file extraction
-- Subsequent launches from the same session are faster
-- Running from Python source starts immediately
+### 7.4 Tare
+- **Tare ΔF** (Ctrl+T) stores the current averaged ΔF as zero. It becomes available after the first sample.
+- The tare value is shown below the button; **Reset** removes it and returns to absolute ΔF.
+- The CSV file always keeps both the absolute and the tared ΔF, and the tare value in use.
 
-### CSV file appears empty
-- Ensure data is being received before starting the log
-- Check the status bar: it should show "Logging to ..."
-- The file is written in real-time — check with a text editor while logging
+### 7.5 Raw samples
+**Raw** shows the individual 1 s samples as grey dots behind the averaged curves on both plots. This is useful to judge the noise and the effect of the moving average.
+
+### 7.6 Crystal-order warning
+If the reference (QCM2) runs below the sensor (QCM1), a non-modal window *Swap the crystals* reports both frequencies.
+- **Conditions:** both channels above 1 MHz, steady (span < 50 Hz over the last 10 samples), and inverted for 5 consecutive samples. Crystals being inserted or removed therefore do not trigger it.
+- **Effect:** acquisition and recording continue.
+- **What to do:** swap the two crystals between QCM1 and QCM2, then press **Clear**.
+- The warning re-arms by itself once the correct order is seen again.
+
+### 7.7 Clear
+**Clear** erases all plots (QCM and temperature), the live readings and the moving-average buffers, and restarts the elapsed time. A running recording continues: its `Relative_Time_s` column restarts from 0, while `Date` and `Time` keep the absolute time. The tare value is kept.
 
 ---
 
-*openQCM Dual V2.0 — Developed by openQCM*
-*https://openqcm.com*
+## 8. Plot interaction
+
+| Action | Effect |
+|---|---|
+| Wheel inside a plot | Zoom around the cursor |
+| Left drag inside a plot | Pan (default) or zoom-to-box, depending on the mode chosen in the right-click menu |
+| Right-click → *Auto-scale* | Continuous automatic scaling |
+| Right-click → *Reset zoom* | Fit to the data once (on the QCM1/QCM2 plot: restore the bands) |
+| Right-click → *Pan mode* / *Zoom-to-box mode* | Left-drag mode |
+| **Autoscale** button | Auto-scale on all plots |
+
+- All plots share the time axis: zooming or panning in time on one plot applies to the others, the temperature plots included.
+- **QCM1/QCM2 plot:**
+  - inside the plot, pan, wheel and zoom-to-box move **both** curves together, each on its own scale;
+  - wheel or drag **on the left axis** acts on QCM1 only, **on the right axis** on QCM2 only, to line the two curves up by hand;
+  - a manual zoom is kept while new samples arrive; *Autoscale* or *Reset zoom* returns to the automatic bands.
+
+---
+
+## 9. Temperature
+
+### 9.1 Board
+- Shows the MCP9808 temperature of the electronics board, with its minimum and maximum since the last Clear, and its plot.
+- This is the temperature of the electronics next to the Teensy, useful to check self-heating and ventilation. It is **not** the temperature of the crystals or of the sample.
+
+### 9.2 Peltier (TEC)
+Shows the thermistor read by the MTD415T and controls the Peltier stage. Readings are updated every second.
+
+| Field | Content |
+|---|---|
+| **Temperature** | Thermistor temperature, °C (3 decimals) |
+| **Setpoint** | Setpoint read back from the MTD415T, °C |
+| **Peltier current** | TEC current in mA, with *heating* (< −5 mA), *cooling* (> 5 mA) or *idle* |
+| **Status** | See the table below |
+
+| Status | Meaning |
+|---|---|
+| *Not detected* | The MTD415T has not answered for 5 s: module or thermistor not fitted. The controls are disabled |
+| *Error* | The MTD415T error register reports a fault; the note below the controls names it |
+| *Measuring only* | Regulation OFF: the thermistor is read, no current flows in the Peltier element |
+| *Settling* | Regulation ON, temperature outside the control window |
+| *Stable* | Regulation ON, temperature inside the control window (MTD415T STATUS pin) |
+
+**Plots:**
+- Temperature, with the setpoint as a dashed line while regulation is on.
+- TEC current, with a dotted zero line.
+
+**Controls:**
+- **Regulation OFF / ON** switches the regulation (`#TEC OFF` / `#TEC ON`). The button changes state only when the firmware confirms. Regulation is **off at power-up**.
+- **Setpoint** (5.000–45.000 °C, 0.001 °C step) and **Apply** send the setpoint to the MTD415T and read it back.
+
+**MTD415T errors decoded by the application:** internal over-temperature; thermal latch-up; cycling time too small; no sensor (thermistor) detected; no TEC detected (open circuit); TEC polarity reversed; value out of range; invalid command.
+
+---
+
+## 10. Recording data (CSV)
+
+1. Connect to the device; the record button is enabled only while connected.
+2. Click **● Record to CSV** and choose the file (default name `openQCM_TWIN_YYYYMMDD_HHMMSS.csv`).
+3. While recording:
+   - the header shows **● REC** with the elapsed time;
+   - the sidebar shows the file name, elapsed time and number of samples written.
+4. Click **■ Stop recording** to close the file. The status bar reports the number of samples saved.
+
+One row is written per sample (1 s). A dedicated thread writes the file and flushes it after every row, so the data written so far are on disk even if the application is closed abruptly.
+
+| Column | Unit | Content |
+|---|---|---|
+| `Date` | — | Host date, `YYYY-MM-DD` |
+| `Time` | — | Host time, `HH:MM:SS.mmm` |
+| `Relative_Time_s` | s | Time since the first sample (restarts after Clear) |
+| `QCM1_Sensor_Hz` | Hz | $f_1$, 10-sample moving average |
+| `QCM2_Reference_Hz` | Hz | $f_2$, 10-sample moving average |
+| `Delta_Frequency_Hz` | Hz | $f_1 - f_2$, 10-sample moving average, absolute |
+| `Delta_Frequency_Tared_Hz` | Hz | `Delta_Frequency_Hz − Tare_Hz` |
+| `Tare_Hz` | Hz | Tare value in use (0 if none) |
+
+The frequency columns contain moving averages, not raw 1 s samples. Temperatures are not written to the CSV file.
+
+---
+
+## 11. Status messages and dialogs
+
+| Message | Meaning |
+|---|---|
+| *Waiting for data…* | Port open, no sample received yet |
+| *Acquiring* | Samples are arriving |
+| *No data from the device for more than 5 s* | The firmware stopped sending `F` lines: check the device |
+| *Tare set: ΔF … Hz is now zero* / *Tare removed: absolute ΔF* | Tare applied or removed |
+| *QCM2 (reference) below QCM1 (sensor): swap the crystals* | Crystal-order warning (§7.6) |
+| *Crystal order OK: QCM2 (reference) above QCM1 (sensor)* | Correct order restored |
+| *Saved N samples to …* | Recording closed |
+| Dialog *Device disconnected* | USB link lost (§6.2) |
+| Dialog *Quit* | Confirmation on closing; if a recording is running, it is stopped and the file closed |
+
+---
+
+## 12. Troubleshooting
+
+| Symptom | Cause and remedy |
+|---|---|
+| The TWIN is not in the list | Check the USB cable (it must carry data, not only power). Press ↻. On Windows, look for a *USB Serial Device (COMx)* in Device Manager |
+| Port listed by name, not as `TWIN · SN …` | The device does not report the Teensy vendor ID. Select the port manually if it is the TWIN |
+| *Waiting for data…* does not change | Wrong port, or firmware not running. Disconnect, reconnect the USB cable and connect again. Make sure no other program (serial monitor, Arduino IDE) is using the port |
+| ΔF crosses zero, or *Swap the crystals* appears | The reference has the lower frequency. Swap the crystals between QCM1 and QCM2 (§7.6) |
+| Peltier *Not detected* | The MTD415T does not answer: module not fitted or not powered |
+| Peltier *Error: no sensor (thermistor) detected* | Thermistor not connected to the TEMP terminal; the displayed temperature is then meaningless |
+| Peltier *Error: no TEC detected* | Peltier element not connected to the TEC terminal, or open circuit |
+| Temperature does not reach the setpoint | Check that regulation is ON, the 5 V Peltier supply and the heat sink. The current indicates heating or cooling |
+| Windows SmartScreen blocks the executable | Unsigned executable: *More info → Run anyway* |
+
+---
+
+*openQCM TWIN 2.1 — https://openqcm.com*

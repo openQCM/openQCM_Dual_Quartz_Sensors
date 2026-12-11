@@ -1,11 +1,11 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec for openQCM Dual — one-file build.
+"""PyInstaller spec for openQCM TWIN 2.1 — one-file build.
 
 Usage:
-    pyinstaller openqcm_double.spec
+    pyinstaller --clean openqcm_double.spec
 
 Output:
-    dist/openQCM_Dual.exe
+    dist/openQCM_TWIN.exe   (Windows; build on Windows)
 """
 
 import os
