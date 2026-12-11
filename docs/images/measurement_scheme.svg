@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3a4750"/>
+    </marker>
+    <marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a4fbf"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1000" height="560" fill="#ffffff"/>
+  <text x="30" y="30" font-size="16" font-weight="bold" fill="#1d2a33">openQCM TWIN — measurement scheme (firmware 2.1, GUI 2.1)</text>
+
+  <!-- ============ Thermal stage ============ -->
+  <rect x="30" y="50" width="220" height="330" rx="8" fill="#f6f8f9" stroke="#3a4750" stroke-width="1.2"/>
+  <text x="140" y="72" font-size="13" font-weight="bold" fill="#1d2a33" text-anchor="middle">Thermal stage (user holder)</text>
+
+  <!-- QCM1 -->
+  <circle cx="210" cy="125" r="26" fill="#fdf0e2" stroke="#c46f1c" stroke-width="1.5"/>
+  <circle cx="210" cy="125" r="13" fill="#e6b980" stroke="#c46f1c" stroke-width="1"/>
+  <text x="44" y="112" font-size="12" font-weight="bold" fill="#c46f1c">QCM1 · sensor</text>
+  <text x="44" y="127" font-size="11" fill="#3a4750">exposed to sample</text>
+  <text x="44" y="141" font-size="11" fill="#3a4750">f₁ = f₀₁ + Δf_m + Δf_T,1</text>
+
+  <!-- QCM2 -->
+  <circle cx="210" cy="215" r="26" fill="#e4f3fb" stroke="#1f7fb0" stroke-width="1.5"/>
+  <circle cx="210" cy="215" r="13" fill="#9fd2ec" stroke="#1f7fb0" stroke-width="1"/>
+  <text x="44" y="202" font-size="12" font-weight="bold" fill="#1f7fb0">QCM2 · reference</text>
+  <text x="44" y="217" font-size="11" fill="#3a4750">same thermal path</text>
+  <text x="44" y="231" font-size="11" fill="#3a4750">f₂ = f₀₂ + Δf_T,2</text>
+
+  <!-- thermistor -->
+  <rect x="62" y="270" width="46" height="16" rx="3" fill="#efe6f7" stroke="#8a4fbf"/>
+  <text x="122" y="282" font-size="11" fill="#8a4fbf">NTC 10 kΩ thermistor</text>
+  <!-- Peltier -->
+  <rect x="45" y="320" width="190" height="24" rx="3" fill="#efe6f7" stroke="#8a4fbf"/>
+  <text x="140" y="337" font-size="11" fill="#8a4fbf" text-anchor="middle">Peltier element (TEC)</text>
+  <text x="140" y="308" font-size="10" fill="#6b7a84" text-anchor="middle">crystals on MMCX: SENS IN / REF IN</text>
+
+  <!-- ============ Oscillators ============ -->
+  <rect x="290" y="95" width="170" height="60" rx="6" fill="#ffffff" stroke="#c46f1c" stroke-width="1.2"/>
+  <text x="375" y="118" font-size="12" font-weight="bold" fill="#1d2a33" text-anchor="middle">Pierce oscillator 1</text>
+  <text x="375" y="135" font-size="11" fill="#3a4750" text-anchor="middle">SN74LVC1GX04</text>
+  <text x="375" y="149" font-size="10" fill="#6b7a84" text-anchor="middle">square wave, f₁</text>
+
+  <rect x="290" y="185" width="170" height="60" rx="6" fill="#ffffff" stroke="#1f7fb0" stroke-width="1.2"/>
+  <text x="375" y="208" font-size="12" font-weight="bold" fill="#1d2a33" text-anchor="middle">Pierce oscillator 2</text>
+  <text x="375" y="225" font-size="11" fill="#3a4750" text-anchor="middle">SN74LVC1GX04</text>
+  <text x="375" y="239" font-size="10" fill="#6b7a84" text-anchor="middle">square wave, f₂</text>
+
+  <line x1="236" y1="125" x2="288" y2="125" stroke="#c46f1c" stroke-width="1.4" marker-end="url(#a)"/>
+  <line x1="236" y1="215" x2="288" y2="215" stroke="#1f7fb0" stroke-width="1.4" marker-end="url(#a)"/>
+
+  <!-- ============ Teensy 4.0 ============ -->
+  <rect x="500" y="50" width="240" height="330" rx="8" fill="#f6f8f9" stroke="#3a4750" stroke-width="1.2"/>
+  <text x="620" y="72" font-size="13" font-weight="bold" fill="#1d2a33" text-anchor="middle">Teensy 4.0 · i.MX RT1062</text>
+  <text x="620" y="87" font-size="10" fill="#6b7a84" text-anchor="middle">CPU 150 MHz · IPG clock 150 MHz</text>
+
+  <rect x="515" y="100" width="210" height="44" rx="4" fill="#ffffff" stroke="#c46f1c"/>
+  <text x="620" y="118" font-size="11" font-weight="bold" fill="#1d2a33" text-anchor="middle">QuadTimer TMR4 ch1 · pin 6</text>
+  <text x="620" y="134" font-size="10" fill="#3a4750" text-anchor="middle">16-bit edge counter (channel 0)</text>
+
+  <rect x="515" y="190" width="210" height="44" rx="4" fill="#ffffff" stroke="#1f7fb0"/>
+  <text x="620" y="208" font-size="11" font-weight="bold" fill="#1d2a33" text-anchor="middle">QuadTimer TMR4 ch2 · pin 9</text>
+  <text x="620" y="224" font-size="10" fill="#3a4750" text-anchor="middle">16-bit edge counter (channel 1)</text>
+
+  <rect x="515" y="149" width="210" height="36" rx="4" fill="#eef3f5" stroke="#3a4750" stroke-dasharray="3 2"/>
+  <text x="620" y="164" font-size="10.5" fill="#1d2a33" text-anchor="middle">Gate ISR: read Δcount every 2 ms,</text>
+  <text x="620" y="178" font-size="10.5" fill="#1d2a33" text-anchor="middle">accumulate 500 gates → T_g = 1 s</text>
+
+  <line x1="462" y1="125" x2="513" y2="122" stroke="#c46f1c" stroke-width="1.4" marker-end="url(#a)"/>
+  <line x1="462" y1="215" x2="513" y2="212" stroke="#1f7fb0" stroke-width="1.4" marker-end="url(#a)"/>
+
+  <rect x="515" y="248" width="210" height="24" rx="4" fill="#ffffff" stroke="#3a4750"/>
+  <text x="620" y="264" font-size="10.5" fill="#1d2a33" text-anchor="middle">I²C → MCP9808 (board temperature)</text>
+  <rect x="515" y="278" width="210" height="24" rx="4" fill="#ffffff" stroke="#8a4fbf"/>
+  <text x="620" y="294" font-size="10.5" fill="#1d2a33" text-anchor="middle">UART Serial1 115200 · TEC request queue</text>
+  <rect x="515" y="308" width="210" height="24" rx="4" fill="#ffffff" stroke="#8a4fbf"/>
+  <text x="620" y="324" font-size="10.5" fill="#1d2a33" text-anchor="middle">ENABLE (pin 8) · STATUS (pin 10)</text>
+  <rect x="515" y="338" width="210" height="24" rx="4" fill="#ffffff" stroke="#3a4750"/>
+  <text x="620" y="354" font-size="10.5" fill="#1d2a33" text-anchor="middle">tone() pin 23 → TTL at |f₂ − f₁|</text>
+
+  <!-- ============ Host ============ -->
+  <rect x="780" y="50" width="195" height="330" rx="8" fill="#f6f8f9" stroke="#3a4750" stroke-width="1.2"/>
+  <text x="877" y="72" font-size="13" font-weight="bold" fill="#1d2a33" text-anchor="middle">Host PC · GUI 2.1</text>
+  <text x="877" y="87" font-size="10" fill="#6b7a84" text-anchor="middle">Python · PyQt5 · pyqtgraph</text>
+
+  <rect x="792" y="100" width="171" height="40" rx="4" fill="#ffffff" stroke="#3a4750"/>
+  <text x="877" y="117" font-size="10.5" fill="#1d2a33" text-anchor="middle">Parse F, C, T, I, E, S, R lines</text>
+  <text x="877" y="131" font-size="10" fill="#6b7a84" text-anchor="middle">timestamp: host clock</text>
+  <rect x="792" y="148" width="171" height="40" rx="4" fill="#ffffff" stroke="#3a4750"/>
+  <text x="877" y="165" font-size="10.5" fill="#1d2a33" text-anchor="middle">Moving average, N = 10</text>
+  <text x="877" y="179" font-size="10" fill="#6b7a84" text-anchor="middle">per channel and for ΔF</text>
+  <rect x="792" y="196" width="171" height="40" rx="4" fill="#ffffff" stroke="#3a4750"/>
+  <text x="877" y="213" font-size="10.5" font-weight="bold" fill="#1d2a33" text-anchor="middle">ΔF = f₁ − f₂ − F_tare</text>
+  <text x="877" y="227" font-size="10" fill="#6b7a84" text-anchor="middle">sensor − reference</text>
+  <rect x="792" y="244" width="171" height="40" rx="4" fill="#ffffff" stroke="#3a4750"/>
+  <text x="877" y="261" font-size="10.5" fill="#1d2a33" text-anchor="middle">Crystal-order check</text>
+  <text x="877" y="275" font-size="10" fill="#6b7a84" text-anchor="middle">requires f₂ &gt; f₁</text>
+  <rect x="792" y="292" width="171" height="40" rx="4" fill="#ffffff" stroke="#3a4750"/>
+  <text x="877" y="309" font-size="10.5" fill="#1d2a33" text-anchor="middle">Plots · CSV logger</text>
+  <text x="877" y="323" font-size="10" fill="#6b7a84" text-anchor="middle">writer thread, flush per row</text>
+  <text x="877" y="355" font-size="10" fill="#6b7a84" text-anchor="middle">TEC: setpoint, ON/OFF</text>
+
+  <!-- USB link -->
+  <line x1="742" y1="150" x2="778" y2="150" stroke="#3a4750" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="778" y1="175" x2="742" y2="175" stroke="#3a4750" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#a)"/>
+  <text x="760" y="140" font-size="10" fill="#3a4750" text-anchor="middle">USB</text>
+  <text x="760" y="195" font-size="9" fill="#6b7a84" text-anchor="middle">cmds</text>
+
+  <!-- ============ Temperature control ============ -->
+  <rect x="290" y="420" width="170" height="70" rx="6" fill="#ffffff" stroke="#8a4fbf" stroke-width="1.2"/>
+  <text x="375" y="442" font-size="12" font-weight="bold" fill="#1d2a33" text-anchor="middle">Thorlabs MTD415T</text>
+  <text x="375" y="459" font-size="10.5" fill="#3a4750" text-anchor="middle">digital PID, auto-tune</text>
+  <text x="375" y="475" font-size="10.5" fill="#3a4750" text-anchor="middle">±1.5 A TEC drive</text>
+
+  <!-- thermistor -> MTD415T -->
+  <polyline points="62,278 18,278 18,480 288,480" fill="none" stroke="#8a4fbf" stroke-width="1.3" marker-end="url(#at)"/>
+  <text x="120" y="474" font-size="10" fill="#8a4fbf" text-anchor="middle">thermistor (TEMP terminal)</text>
+  <!-- MTD415T -> Peltier -->
+  <polyline points="288,440 215,440 215,346" fill="none" stroke="#8a4fbf" stroke-width="1.3" marker-end="url(#at)"/>
+  <text x="252" y="434" font-size="10" fill="#8a4fbf" text-anchor="middle">TEC current</text>
+  <!-- MTD415T <-> Teensy UART -->
+  <polyline points="462,455 480,455 480,290 513,290" fill="none" stroke="#8a4fbf" stroke-width="1.3" marker-start="url(#at)" marker-end="url(#at)"/>
+  <polyline points="462,475 490,475 490,320 513,320" fill="none" stroke="#8a4fbf" stroke-width="1.0" stroke-dasharray="3 2"/>
+
+  <!-- TTL output -->
+  <rect x="560" y="420" width="150" height="44" rx="6" fill="#ffffff" stroke="#3a4750"/>
+  <text x="635" y="438" font-size="11" font-weight="bold" fill="#1d2a33" text-anchor="middle">TTL DIFF (MMCX)</text>
+  <text x="635" y="454" font-size="10" fill="#6b7a84" text-anchor="middle">to external counter</text>
+  <line x1="635" y1="362" x2="635" y2="418" stroke="#3a4750" stroke-width="1.3" marker-end="url(#a)"/>
+
+  <!-- Legend -->
+  <text x="780" y="420" font-size="11" font-weight="bold" fill="#1d2a33">Legend</text>
+  <line x1="780" y1="436" x2="810" y2="436" stroke="#c46f1c" stroke-width="1.6"/><text x="818" y="440" font-size="10" fill="#3a4750">QCM1 sensor path</text>
+  <line x1="780" y1="454" x2="810" y2="454" stroke="#1f7fb0" stroke-width="1.6"/><text x="818" y="458" font-size="10" fill="#3a4750">QCM2 reference path</text>
+  <line x1="780" y1="472" x2="810" y2="472" stroke="#8a4fbf" stroke-width="1.6"/><text x="818" y="476" font-size="10" fill="#3a4750">temperature control</text>
+  <line x1="780" y1="490" x2="810" y2="490" stroke="#3a4750" stroke-width="1.6"/><text x="818" y="494" font-size="10" fill="#3a4750">data / digital I/O</text>
+
+  <text x="30" y="525" font-size="10" fill="#6b7a84">Channel names follow the case labels: QCM1 = sensor on firmware channel 0 (PCB "REF IN"); QCM2 = reference on channel 1 (PCB "SENS IN").</text>
+  <text x="30" y="541" font-size="10" fill="#6b7a84">Δf_m: mass-induced frequency shift. Δf_T,i: temperature-induced shift of crystal i, largely common-mode and rejected in ΔF.</text>
+</svg>
