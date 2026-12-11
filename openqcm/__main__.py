@@ -3,16 +3,12 @@
 import os
 import sys
 
+from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import QApplication
 
-from .gui.style import STYLESHEET
-from .gui.main_window import MainWindow
-
-_ICON_DIR = os.path.join(os.path.dirname(__file__), "gui", "assets")
-if hasattr(sys, "_MEIPASS"):
-    _ICON_DIR = os.path.join(sys._MEIPASS, "openqcm", "gui", "assets")
-_ICON_PATH = os.path.join(_ICON_DIR, "openqcm.ico")
+from .gui.style import STYLESHEET, ICON_PATH, load_fonts
+from .gui.main_window import MainWindow, APP_NAME
 
 
 def main():
@@ -20,14 +16,19 @@ def main():
     if sys.platform == "win32":
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-            "openqcm.dual.v2"
+            "openqcm.twin"
         )
 
+    QApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
+    QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
+
     app = QApplication(sys.argv)
+    app.setApplicationName(APP_NAME)
+    app.setFont(load_fonts())
     app.setStyleSheet(STYLESHEET)
 
-    if os.path.exists(_ICON_PATH):
-        app.setWindowIcon(QIcon(_ICON_PATH))
+    if os.path.exists(ICON_PATH):
+        app.setWindowIcon(QIcon(ICON_PATH))
 
     window = MainWindow()
     window.show()
