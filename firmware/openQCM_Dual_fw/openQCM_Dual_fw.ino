@@ -25,8 +25,14 @@
 
   Hardware platform: Teensy 4.0
   Timer configuration:
-  - QuadTimer4_1 (Pin 6  - B0_10, ALT1)  -> Reference
-  - QuadTimer4_2 (Pin 9  - B0_11, ALT1)  -> Sensor
+  - QuadTimer4_1 (Pin 6  - B0_10, ALT1)  -> channel 0 = QCM1, sensor
+                                            (PCB silkscreen "REF IN")
+  - QuadTimer4_2 (Pin 9  - B0_11, ALT1)  -> channel 1 = QCM2, reference
+                                            (PCB silkscreen "SENS IN")
+  Channel names follow the case labels (QCM1/QCM2), which are crossed with
+  the PCB silkscreen. The reference crystal must have the higher frequency.
+  Serial line: F<QCM1>,<QCM2>,<QCM2-QCM1>. The GUI computes
+  dF = QCM1 - QCM2 itself; the firmware diff only drives the TTL output.
 
   Based on FreqCountMany by Paul Stoffregen (PJRC)
   https://github.com/PaulStoffregen/FreqCountMany
@@ -94,8 +100,8 @@ typedef struct {
 } timerinfo_t;
 
 const timerinfo_t timerlist[] = {
-  {&IMXRT_TMR4, 1, 6, 1, NULL, 0},   // Reference
-  {&IMXRT_TMR4, 2, 9, 1, NULL, 0}    // Sensor
+  {&IMXRT_TMR4, 1, 6, 1, NULL, 0},   // ch 0: QCM1, sensor    (PCB "REF IN")
+  {&IMXRT_TMR4, 2, 9, 1, NULL, 0}    // ch 1: QCM2, reference (PCB "SENS IN")
 };
 
 #define NUM_TIMERS (sizeof(timerlist) / sizeof(timerinfo_t))
@@ -400,7 +406,8 @@ void loop() {
 
     int32_t diff = (int32_t)freq1 - (int32_t)freq0;
 
-    // TTL output: frequency = |diff|, stop if zero
+    // diff = QCM2 - QCM1 (opposite sign to the GUI's dF), used only here:
+    // TTL output frequency = |diff|, stop if zero
     if (diff != 0) {
       tone(OUTPUT_PIN, (diff > 0) ? diff : -diff);
     } else {
