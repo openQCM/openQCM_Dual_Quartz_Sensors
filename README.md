@@ -225,27 +225,44 @@ pyinstaller openqcm_double.spec      # output: dist/openQCM_TWIN (build on Windo
 ## 5. Repository structure
 
 ```
-openQCM_Dual_Quartz_Sensors/
-├── run.py                  # Entry point
-├── requirements.txt        # Python dependencies
-├── setup.py                # Package installer
-├── openqcm_double.spec     # PyInstaller one-file build spec
-├── docs/images/            # Figures used in this README
-├── firmware/openQCM_Dual_fw/
-│   ├── openQCM_Dual_fw.ino # Teensy 4.0 firmware 2.1
-│   └── src/                # MCP9808 driver
-└── openqcm/
-    ├── config.py           # Constants (gate time, averaging window, TEC limits)
-    ├── serial_comm.py      # USB-serial reader thread, TWIN detection
-    ├── data_model.py       # numpy series, moving average
-    ├── data_export.py      # Queue-based CSV writer thread
+openQCM_Dual_Quartz_Sensors/              (branch openqcm-twin-2.1)
+├── README.md                             # This document
+├── CHANGELOG.md                          # Version history
+├── USER_GUIDE.md                         # User guide (still describes the v2.0 GUI)
+├── LICENSE                               # MIT licence
+├── .gitignore
+├── requirements.txt                      # Python dependencies
+├── setup.py                              # Package installer
+├── run.py                                # Entry point: python run.py
+├── openqcm_double.spec                   # PyInstaller one-file build (output: openQCM_TWIN)
+├── docs/
+│   └── images/
+│       ├── measurement_scheme.svg        # Fig. 3, measurement scheme
+│       └── openqcm_twin_gui.png          # Fig. 1, GUI screenshot
+├── firmware/
+│   └── openQCM_Dual_fw/
+│       ├── openQCM_Dual_fw.ino           # Teensy 4.0 firmware 2.1
+│       └── src/
+│           ├── Adafruit_MCP9808.cpp      # MCP9808 board-temperature driver
+│           └── Adafruit_MCP9808.h
+└── openqcm/                              # Host application (Python package)
+    ├── __init__.py                       # Version
+    ├── __main__.py                       # Launcher: python -m openqcm
+    ├── config.py                         # Constants (gate time, averaging window, TEC limits)
+    ├── serial_comm.py                    # USB-serial reader thread, TWIN detection
+    ├── data_model.py                     # numpy series, moving average
+    ├── data_export.py                    # Queue-based CSV writer thread
     └── gui/
-        ├── main_window.py  # Window, protocol dispatch, tare, crystal-order check
-        ├── sidebar.py      # Connection, live readings, recording, view controls
-        ├── qcm_tab.py      # ΔF plot and QCM1/QCM2 dual-axis plot
-        ├── tec_tab.py      # Temperature tab: Board and Peltier (TEC)
-        ├── style.py        # Theme, fonts, axes, context menu
-        └── assets/         # Icon, logo, fonts (Manrope, IBM Plex Mono, OFL)
+        ├── __init__.py
+        ├── main_window.py                # Window, protocol dispatch, tare, crystal-order check
+        ├── sidebar.py                    # Connection, live readings, recording, view controls
+        ├── qcm_tab.py                    # ΔF plot and QCM1/QCM2 dual-axis plot
+        ├── tec_tab.py                    # Temperature tab: Board and Peltier (TEC)
+        ├── style.py                      # Theme, fonts, axes, context menu
+        └── assets/
+            ├── openqcm.ico               # Application icon
+            ├── logo-openqcm-white.png    # Header logo
+            └── fonts/                    # Manrope and IBM Plex Mono (.ttf) with OFL licences
 ```
 
 ## 6. Conclusions
