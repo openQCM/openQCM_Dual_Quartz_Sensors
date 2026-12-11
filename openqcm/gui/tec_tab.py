@@ -15,6 +15,7 @@ from PyQt5.QtWidgets import (
     QDoubleSpinBox, QFrame, QTabWidget,
 )
 
+from ..data_model import Series
 from ..config import TEC_TEMP_MIN, TEC_TEMP_MAX, TEC_TEMP_DEFAULT, TEC_TEMP_DECIMALS
 from .qcm_tab import plot_frame
 from .sidebar import ReadoutCard
@@ -35,8 +36,8 @@ TEC_ERRORS = {
     14: "invalid command",
 }
 
-PEN_SETPOINT = pg.mkPen(color=ACCENT, width=1.5, style=Qt.DashLine)
-PEN_CURRENT = pg.mkPen(color="#c792ea", width=1.5)
+PEN_SETPOINT = pg.mkPen(color=ACCENT, width=1, style=Qt.DashLine)
+PEN_CURRENT = pg.mkPen(color="#c792ea", width=1)
 
 # A TEC that stops answering for this long is treated as removed
 TEC_TIMEOUT_S = 5.0
@@ -50,9 +51,9 @@ class PeltierTab(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._t_tec, self._tec = [], []
-        self._t_cur, self._cur = [], []
-        self._t_sp, self._sp = [], []
+        self._t_tec, self._tec = Series(), Series()
+        self._t_cur, self._cur = Series(), Series()
+        self._t_sp, self._sp = Series(), Series()
 
         self._present = False
         self._last_seen = None
@@ -145,18 +146,18 @@ class PeltierTab(QWidget):
         self._last_seen = t
         self._t_tec.append(t)
         self._tec.append(temp)
-        self.tec_curve.setData(self._t_tec, self._tec)
+        self.tec_curve.setData(self._t_tec.data, self._tec.data)
         self.temp_card.set_value(f"{temp:.3f}")
         if self._enabled and self._setpoint is not None:
             self._t_sp.append(t)
             self._sp.append(self._setpoint)
-            self.sp_curve.setData(self._t_sp, self._sp)
+            self.sp_curve.setData(self._t_sp.data, self._sp.data)
         self._refresh()
 
     def update_current(self, t, ma):
         self._t_cur.append(t)
         self._cur.append(ma)
-        self.cur_curve.setData(self._t_cur, self._cur)
+        self.cur_curve.setData(self._t_cur.data, self._cur.data)
         mode = "heating" if ma < -5 else ("cooling" if ma > 5 else "idle")
         self.cur_card.set_value(f"{ma:+d}".replace("-", "\u2212") if self._present else "—")
         self.cur_card.unit.setText(f"mA · {mode}" if self._present else "mA")
@@ -266,7 +267,8 @@ class BoardTab(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._t, self._v = [], []
+        self._t, self._v = Series(), Series()
+        self._vmin = self._vmax = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 10, 0, 0)
@@ -300,10 +302,12 @@ class BoardTab(QWidget):
     def update_temperature(self, t, temp):
         self._t.append(t)
         self._v.append(temp)
-        self.curve.setData(self._t, self._v)
+        self.curve.setData(self._t.data, self._v.data)
+        self._vmin = temp if self._vmin is None else min(self._vmin, temp)
+        self._vmax = temp if self._vmax is None else max(self._vmax, temp)
         self.now_card.set_value(f"{temp:.2f}")
-        self.min_card.set_value(f"{min(self._v):.2f}")
-        self.max_card.set_value(f"{max(self._v):.2f}")
+        self.min_card.set_value(f"{self._vmin:.2f}")
+        self.max_card.set_value(f"{self._vmax:.2f}")
 
     def set_xlink(self, source_graph):
         self.graph.setXLink(source_graph)
@@ -314,6 +318,7 @@ class BoardTab(QWidget):
     def clear(self):
         self._t.clear()
         self._v.clear()
+        self._vmin = self._vmax = None
         self.curve.setData([], [])
         for c in (self.now_card, self.min_card, self.max_card):
             c.set_value("—")

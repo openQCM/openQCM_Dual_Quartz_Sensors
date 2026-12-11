@@ -6,11 +6,17 @@ Layout:
     smaller dual-axis plot below, so common-mode and sensor-only changes are
     easy to tell apart.
 
+Mouse on the dual-axis plot: pan, wheel and zoom-to-box inside the plot move
+both curves together (QCM2 follows QCM1 proportionally, each on its own
+scale). Wheel or drag on the left axis acts on QCM1 only, on the right axis
+on QCM2 only, to line the two curves up by hand.
+
 Data keys: freq1 = QCM1 = firmware channel 0 (pin 6),
            freq2 = QCM2 = firmware channel 1 (pin 9),
            diff  = QCM1 − QCM2 = sensor − reference (computed in the GUI).
 """
 
+import numpy as np
 import pyqtgraph as pg
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QWidget, QVBoxLayout, QFrame
@@ -33,15 +39,40 @@ ORDER_HYSTERESIS_HZ = 2.0  # swap bands only when the order flips by more than t
 MIN_SPAN_HZ = 2.0          # avoid zooming into pure noise on a flat signal
 
 
-def band_range(values, band):
-    """Y range that places *values* inside *band* (fractions of the view)."""
-    lo, hi = min(values), max(values)
+def band_range(arrays, band):
+    """Y range that places the values of *arrays* inside *band* (fractions of the view)."""
+    lo = min(float(np.min(a)) for a in arrays)
+    hi = max(float(np.max(a)) for a in arrays)
     span = max(hi - lo, MIN_SPAN_HZ)
     mid = (lo + hi) / 2.0
     lo, hi = mid - span / 2.0, mid + span / 2.0
     view = span / (band[1] - band[0])
     ymin = lo - band[0] * view
     return ymin, ymin + view
+
+
+class AxisAwareViewBox(pg.ViewBox):
+    """ViewBox that knows whether the current wheel/drag came from an axis.
+
+    pyqtgraph forwards wheel and drag events on an axis to its ViewBox with
+    *axis* set; inside the plot area *axis* is None.
+    """
+
+    axis_event = False
+
+    def wheelEvent(self, ev, axis=None):
+        self.axis_event = axis is not None
+        try:
+            super().wheelEvent(ev, axis)
+        finally:
+            self.axis_event = False
+
+    def mouseDragEvent(self, ev, axis=None):
+        self.axis_event = axis is not None
+        try:
+            super().mouseDragEvent(ev, axis)
+        finally:
+            self.axis_event = False
 
 
 def plot_frame(pw):
@@ -83,14 +114,16 @@ class QCMTab(QWidget):
         layout.addWidget(plot_frame(self.df_plot), stretch=3)
 
         # --- QCM1 (left axis) + QCM2 (right axis) ---
-        self.ch_plot = pg.PlotWidget()
+        self.ch_plot = pg.PlotWidget(viewBox=AxisAwareViewBox())
         configure_plot_widget(self.ch_plot, left_label="QCM1  sensor  (Hz)")
         self.ch_plot.setXLink(self.df_plot)
         pi = self.ch_plot.getPlotItem()
         pi.getAxis("left").setLabel("QCM1  sensor  (Hz)", color=COLOR_F1)
         pi.getAxis("left").setTextPen(pg.mkPen(color=COLOR_F1))
 
-        # Right axis + second ViewBox for QCM2
+        # Right axis + second ViewBox for QCM2. It sits *under* the PlotItem,
+        # so all mouse events in the plot area reach QCM1's ViewBox; QCM2
+        # follows it through _follow_y (and gets its own events via the axis).
         right = ValueAxis(orientation="right")
         pi.setAxisItems({"right": right})
         pi.showAxis("right")
@@ -134,11 +167,41 @@ class QCMTab(QWidget):
         pi.vb.sigRangeChangedManually.connect(self._stop_band_auto)
         self.ref_vb.sigRangeChangedManually.connect(self._stop_band_auto)
         self.ch_plot.autoscale_callback = self.autoscale  # context menu "Auto-scale"
+        self.ch_plot.reset_callback = self.autoscale      # context menu "Reset zoom"
+
+        # QCM2 Y follows QCM1 Y proportionally (see module docstring)
+        self._syncing = False
+        self._prev_y = tuple(pi.vb.viewRange()[1])
+        pi.vb.sigYRangeChanged.connect(self._follow_y)
         self._last = None
         self._ref_on_top = True   # QCM2 (reference) currently in the upper band
 
         # Kept for callers that link other plots to the QCM time axis
         self.graphs = [self.df_plot, self.ch_plot]
+
+    def _follow_y(self, vb, y_range):
+        """Apply QCM1's Y pan/zoom to QCM2, in proportion to each view.
+
+        The change is expressed as fractions of QCM1's previous view and
+        applied to QCM2's view, so both curves move and zoom as one plot.
+        Skipped for band auto-scaling (sets both views itself) and for
+        wheel/drag on the left axis (QCM1 only).
+        """
+        old, self._prev_y = self._prev_y, tuple(y_range)
+        if self._syncing or vb.axis_event:
+            return
+        span = old[1] - old[0]
+        if span <= 0:
+            return
+        f0 = (y_range[0] - old[0]) / span
+        f1 = (y_range[1] - old[0]) / span
+        r0, r1 = self.ref_vb.viewRange()[1]
+        rs = r1 - r0
+        self._syncing = True
+        try:
+            self.ref_vb.setYRange(r0 + f0 * rs, r0 + f1 * rs, padding=0)
+        finally:
+            self._syncing = False
 
     def _sync_views(self):
         vb = self.ch_plot.getPlotItem().vb
@@ -151,22 +214,31 @@ class QCMTab(QWidget):
         self._raw_visible = visible
         for c in (self.df_raw, self.sens_raw, self.ref_raw):
             c.setVisible(visible)
+        if visible and self._last is not None:
+            self._update_raw(*self._last)
+        self._apply_bands()
 
     def update_plots(self, time, raw, avg, tare=0.0):
-        """Redraw all curves. *tare* is subtracted from the ΔF series."""
-        df_avg = avg["diff"]
-        if tare:
-            df_avg = [v - tare for v in df_avg]
+        """Redraw all curves. *tare* is subtracted from the ΔF series.
+
+        *time*, *raw[key]* and *avg[key]* are numpy arrays (views of the
+        data model); they are handed to pyqtgraph without copying.
+        """
+        df_avg = avg["diff"] - tare if tare else avg["diff"]
         self.df_curve.setData(time, df_avg)
         self.sens_curve.setData(time, avg["freq1"])
         self.ref_curve.setData(time, avg["freq2"])
-        self._last = (raw, avg)
+        self._last = (time, raw, avg, tare)
         self._apply_bands()
+        # Raw scatter is costly: only fed while it is shown
         if self._raw_visible:
-            df_raw = raw["diff"] if not tare else [v - tare for v in raw["diff"]]
-            self.df_raw.setData(time, df_raw)
-            self.sens_raw.setData(time, raw["freq1"])
-            self.ref_raw.setData(time, raw["freq2"])
+            self._update_raw(time, raw, avg, tare)
+
+    def _update_raw(self, time, raw, avg, tare):
+        df_raw = raw["diff"] - tare if tare else raw["diff"]
+        self.df_raw.setData(time, df_raw)
+        self.sens_raw.setData(time, raw["freq1"])
+        self.ref_raw.setData(time, raw["freq2"])
 
     def set_tare_marker(self, t):
         """Vertical dashed line on the ΔF plot where the tare was taken."""
@@ -187,13 +259,13 @@ class QCMTab(QWidget):
     def _apply_bands(self):
         if not self._band_auto or self._last is None:
             return
-        raw, avg = self._last
-        sens, ref = list(avg["freq1"]), list(avg["freq2"])
-        if not sens:
+        _time, raw, avg, _tare = self._last
+        if len(avg["freq1"]) == 0:
             return
+        sens, ref = [avg["freq1"]], [avg["freq2"]]
         if self._raw_visible:
-            sens += raw["freq1"]
-            ref += raw["freq2"]
+            sens.append(raw["freq1"])
+            ref.append(raw["freq2"])
         # Higher frequency on top, with hysteresis to avoid flicker
         d = avg["freq2"][-1] - avg["freq1"][-1]   # reference − sensor
         if self._ref_on_top and d < -ORDER_HYSTERESIS_HZ:
@@ -202,8 +274,12 @@ class QCMTab(QWidget):
             self._ref_on_top = True
         ref_band, sens_band = ((UPPER_BAND, LOWER_BAND) if self._ref_on_top
                                else (LOWER_BAND, UPPER_BAND))
-        self.ch_plot.getPlotItem().vb.setYRange(*band_range(sens, sens_band), padding=0)
-        self.ref_vb.setYRange(*band_range(ref, ref_band), padding=0)
+        self._syncing = True
+        try:
+            self.ch_plot.getPlotItem().vb.setYRange(*band_range(sens, sens_band), padding=0)
+            self.ref_vb.setYRange(*band_range(ref, ref_band), padding=0)
+        finally:
+            self._syncing = False
 
     def autoscale(self):
         self.df_plot.enableAutoRange()

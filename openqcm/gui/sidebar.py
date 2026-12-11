@@ -18,6 +18,8 @@ class ReadoutCard(QFrame):
     def __init__(self, title, unit, color, big=False, parent=None):
         super().__init__(parent)
         self.setObjectName("card")
+        # Keep the natural height: never squeezed when space runs short
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(14, 10, 14, 10)
         lay.setSpacing(2)
