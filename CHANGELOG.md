@@ -6,22 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [Unreleased]
-
-### Changed
-- Plot curves drawn 1 px wide: a pan/zoom redraw of the QCM plots dropped from ~1.5 s to ~10 ms per frame with 1 h of data (Retina screen), and stays ~10 ms with 10 h
-- Data series kept in growing numpy arrays (QCM and temperatures), passed to pyqtgraph without copies; raw scatter fed only while visible
-- QCM1/QCM2 plot: pan, wheel and zoom-to-box inside the plot move both curves together (QCM2 follows QCM1 proportionally); wheel/drag on the left axis acts on QCM1 only, on the right axis on QCM2 only; a manual zoom is kept while new samples arrive
-- "Reset zoom" on the QCM1/QCM2 plot restores the separate bands
-- Sidebar scrolls when the window is short; readout cards keep their height
-
-### Fixed
-- Zoom-to-box, pan and wheel on the QCM1/QCM2 plot only moved QCM1 (the QCM2 view never received mouse events)
-- Live readings squeezed when the window height was reduced
-
----
-
-## [2.1.0] — 2026-12-10
+## [2.1.0] — 2026-12-14
 
 Renamed to **openQCM TWIN**. GUI redesign and firmware 2.1.
 
@@ -43,11 +28,18 @@ Renamed to **openQCM TWIN**. GUI redesign and firmware 2.1.
 - Firmware: built at **150 MHz** (board runs much cooler)
 - CSV: frequency columns renamed `QCM1_Sensor_Hz`, `QCM2_Reference_Hz`
 - PyInstaller output renamed `openQCM_TWIN`; fonts and logo bundled
+- Plot curves drawn 1 px wide: a pan/zoom redraw of the QCM plots dropped from ~1.5 s to ~10 ms per frame with 1 h of data (Retina screen), and stays ~10 ms with 10 h
+- Data series kept in growing numpy arrays (QCM and temperatures), passed to pyqtgraph without copies; raw scatter fed only while visible
+- QCM1/QCM2 plot: pan, wheel and zoom-to-box inside the plot move both curves together (QCM2 follows QCM1 proportionally); wheel/drag on the left axis acts on QCM1 only, on the right axis on QCM2 only; a manual zoom is kept while new samples arrive
+- "Reset zoom" on the QCM1/QCM2 plot restores the separate bands
+- Sidebar scrolls when the window is short; readout cards keep their height
 
 ### Fixed
 - Firmware: TEC polls and PC commands could read each other's replies; now a single request queue
 - Firmware: MTD415T ignored back-to-back commands (lost current / setpoint readings); 30 ms gap between requests, 200 ms reply timeout
 - Garbled TEC temperature lines are discarded in the GUI
+- Zoom-to-box, pan and wheel on the QCM1/QCM2 plot only moved QCM1 (the QCM2 view never received mouse events)
+- Live readings squeezed when the window height was reduced
 
 ---
 
