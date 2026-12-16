@@ -228,7 +228,7 @@ pyinstaller openqcm_double.spec      # output: dist/openQCM_TWIN (build on Windo
 openQCM_Dual_Quartz_Sensors/              (branch openqcm-twin-2.1)
 ├── README.md                             # This document
 ├── CHANGELOG.md                          # Version history
-├── USER_GUIDE.md                         # User guide (still describes the v2.0 GUI)
+├── USER_GUIDE.md                         # User guide of the application
 ├── LICENSE                               # MIT licence
 ├── .gitignore
 ├── requirements.txt                      # Python dependencies
@@ -236,6 +236,7 @@ openQCM_Dual_Quartz_Sensors/              (branch openqcm-twin-2.1)
 ├── run.py                                # Entry point: python run.py
 ├── openqcm_double.spec                   # PyInstaller one-file build (output: openQCM_TWIN)
 ├── docs/
+│   ├── manual/                           # User manual 2.0: PDF (hardware + software) and its sources
 │   └── images/
 │       ├── measurement_scheme.svg        # Fig. 3, measurement scheme
 │       └── openqcm_twin_gui.png          # Fig. 1, GUI screenshot
